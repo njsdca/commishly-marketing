@@ -39,34 +39,29 @@ root.innerHTML=`<style>
 :host{display:block;--ink:#17151C;--violet:#5029CC;--lime:#DBFC54;--lav:#B7A3FF;--mist:#F4F2FF;--line:#D9D6E4;--sub:#514F59;--mono:"IBM Plex Mono",monospace;color:var(--ink);background:var(--mist);font:500 16px/1.35 "Space Grotesk",Arial,sans-serif}
 h3,h2,h3,figure,p{margin:0}
 [hidden]{display:none!important}
-figure{container-type:inline-size}
+figure{container-type:inline-size;position:relative}
+/* The pause button appears only for someone moving through the page by keyboard or screen reader. */
+.controls{position:absolute;right:0;top:0;z-index:9}.controls:not(:focus-within){width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 header,footer,.controls,button{display:flex;align-items:center}
 header{justify-content:space-between;gap:16px;padding:0 0 20px}
 .sub{margin-top:6px;font-size:16px;line-height:24px;color:var(--sub)}
 h3{font-size:clamp(24px,2.6cqw,32px);font-weight:700;line-height:1.1;letter-spacing:-.05em}
 footer{padding:14px 0 0;font-size:14px;color:var(--sub)}
 .controls{gap:8px}
-button,input{cursor:pointer}
+button{cursor:pointer}
 button{border-radius:7px;justify-content:center;background:white;border:1px solid var(--line);height:44px;width:44px;color:var(--ink);font:650 15px "Space Grotesk",Arial,sans-serif;gap:7px}
 button:hover{border-color:var(--violet);color:var(--violet)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+button:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
 #toggle{width:100px}
-input{width:130px;height:34px;appearance:none;background:none;accent-color:var(--violet);margin:0 12px 0 0}
-input::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:var(--line)}
-input::-webkit-slider-thumb{appearance:none;height:15px;width:15px;margin-top:-5px;border-radius:50%;background:var(--violet)}
-input::-moz-range-track{height:5px;border-radius:4px;background:var(--line)}
-input::-moz-range-thumb{height:15px;width:15px;border:0;border-radius:50%;background:var(--violet)}
 button svg{width:17px;height:17px}
 svg,img{display:block}
 .amt,.cash,.mono,.money,.counter,.scrap{font:500 16px/1.3 var(--mono);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .scene{isolation:isolate;position:relative;overflow:hidden;background:var(--violet);color:white;border-radius:16px}
 .hub svg{width:100%;height:100%;overflow:visible}.piece{transform-box:fill-box;transform-origin:center}
-@container (max-width:810px){input{width:85px}}
 @container (max-width:720px){
  header{align-items:flex-start;gap:14px;flex-direction:column;padding:0 0 14px}
  h3{font-size:26px}
- .controls{width:100%}input{min-width:45px;width:0;flex:auto}
  footer{padding:12px 0 0}
  .scene{border-radius:12px}
 }
@@ -115,8 +110,6 @@ h2{font-size:clamp(26px,3.28cqw,40px);line-height:1.12;letter-spacing:-.05em}
   <header>
    <div><h3 id="heading">Data lives in many places</h3><p class="sub">Different names, units, sales prices and levels of detail.</p></div>
    <div class="controls">
-    <input type="range" min="0" step="1" value="0" id="scrub" aria-label="Animation position">
-    <button type="button" id="restart" aria-label="Replay from the start" title="Replay"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8a7.3 7.3 0 1 1 .8 6M3 2v6h6"/></svg></button>
     <button type="button" id="toggle" aria-controls="art">Pause</button>
    </div>
   </header>
@@ -134,10 +127,10 @@ const symbol="<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"1
 const pauseIcon='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3.1" height="11" rx=".5"/><rect x="9.4" y="2.5" width="3.1" height="11" rx=".5"/></svg>';
 const playIcon='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.2v11.6L14 8z"/></svg>';
 
-const art=$('.scene'),toggle=$('#toggle'),scrub=$('#scrub');
+const art=$('.scene'),toggle=$('#toggle');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const len=spec.seconds; scrub.max=Math.round(len*10);
-const stage={reduced:reduced.matches,moment:0,cycle:0,playing:true,inView:false,frame:0,previous:0,tick:-1};
+const len=spec.seconds;
+const stage={reduced:reduced.matches,moment:0,cycle:0,playing:true,inView:false,frame:0,previous:0};
 const set=(el,k,v)=>{if(el.style[k]!==v)el.style[k]=v};
 const piecePose=(pieces,open,wink)=>{
  pieces[0].style.transform='translate('+(-28*open)+'%,'+(-23*open)+'%) rotate('+(-19*open)+'deg)';
@@ -147,11 +140,6 @@ const piecePose=(pieces,open,wink)=>{
 function paint(){
  const t=stage.reduced?len:stage.moment;
  render(t,stage.reduced||t===len);
- const tick=Math.round(t*10);
- if(tick!==stage.tick){
-   stage.tick=tick;scrub.value=tick;
-   scrub.setAttribute('aria-valuetext',(tick/10).toFixed(1)+' seconds')
- }
 }
 function animate(now){
  if(stage.previous){
@@ -170,10 +158,7 @@ function playback(){
  toggle.innerHTML=stage.playing?pauseIcon+'Pause':playIcon+'Play';
  paint()
 }
-function replay(){stage.moment=stage.cycle=0;stage.playing=true;playback()}
-toggle.onclick=()=>{if(stage.moment>=len&&!stage.playing)return replay();stage.playing=!stage.playing;playback()};
-$('#restart').onclick=replay;
-scrub.oninput=()=>{stage.playing=false;stage.moment=Number(scrub.value)/10;playback()};
+toggle.onclick=()=>{stage.playing=!stage.playing;playback()};
 function start(){
  measure();playback();
  new ResizeObserver(measure).observe(art);
@@ -340,34 +325,29 @@ root.innerHTML=`<style>
 :host{display:block;--ink:#17151C;--violet:#5029CC;--lime:#DBFC54;--lav:#B7A3FF;--mist:#F4F2FF;--line:#D9D6E4;--sub:#514F59;--mono:"IBM Plex Mono",monospace;color:var(--ink);background:var(--mist);font:500 16px/1.35 "Space Grotesk",Arial,sans-serif}
 h3,h2,h3,figure,p{margin:0}
 [hidden]{display:none!important}
-figure{container-type:inline-size}
+figure{container-type:inline-size;position:relative}
+/* The pause button appears only for someone moving through the page by keyboard or screen reader. */
+.controls{position:absolute;right:0;top:0;z-index:9}.controls:not(:focus-within){width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 header,footer,.controls,button{display:flex;align-items:center}
 header{justify-content:space-between;gap:16px;padding:0 0 20px}
 .sub{margin-top:6px;font-size:16px;line-height:24px;color:var(--sub)}
 h3{font-size:clamp(24px,2.6cqw,32px);font-weight:700;line-height:1.1;letter-spacing:-.05em}
 footer{padding:14px 0 0;font-size:14px;color:var(--sub)}
 .controls{gap:8px}
-button,input{cursor:pointer}
+button{cursor:pointer}
 button{border-radius:7px;justify-content:center;background:white;border:1px solid var(--line);height:44px;width:44px;color:var(--ink);font:650 15px "Space Grotesk",Arial,sans-serif;gap:7px}
 button:hover{border-color:var(--violet);color:var(--violet)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+button:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
 #toggle{width:100px}
-input{width:130px;height:34px;appearance:none;background:none;accent-color:var(--violet);margin:0 12px 0 0}
-input::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:var(--line)}
-input::-webkit-slider-thumb{appearance:none;height:15px;width:15px;margin-top:-5px;border-radius:50%;background:var(--violet)}
-input::-moz-range-track{height:5px;border-radius:4px;background:var(--line)}
-input::-moz-range-thumb{height:15px;width:15px;border:0;border-radius:50%;background:var(--violet)}
 button svg{width:17px;height:17px}
 svg,img{display:block}
 .amt,.cash,.mono,.money,.counter,.scrap{font:500 16px/1.3 var(--mono);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .scene{isolation:isolate;position:relative;overflow:hidden;background:var(--violet);color:white;border-radius:16px}
 .hub svg{width:100%;height:100%;overflow:visible}.piece{transform-box:fill-box;transform-origin:center}
-@container (max-width:810px){input{width:85px}}
 @container (max-width:720px){
  header{align-items:flex-start;gap:14px;flex-direction:column;padding:0 0 14px}
  h3{font-size:26px}
- .controls{width:100%}input{min-width:45px;width:0;flex:auto}
  footer{padding:12px 0 0}
  .scene{border-radius:12px}
 }
@@ -449,8 +429,6 @@ h2{font-size:clamp(24px,2.82cqw,35px);letter-spacing:-.046em;line-height:1.15}
   <header>
    <div><h3 id="heading">Broker relationships differ</h3><p class="sub">Different terms, rates, accounts, geographies and structure.</p></div>
    <div class="controls">
-    <input type="range" min="0" step="1" value="0" id="scrub" aria-label="Animation position">
-    <button type="button" id="restart" aria-label="Replay from the start" title="Replay"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8a7.3 7.3 0 1 1 .8 6M3 2v6h6"/></svg></button>
     <button type="button" id="toggle" aria-controls="art">Pause</button>
    </div>
   </header>
@@ -476,10 +454,10 @@ function terms(a){
 }
 const figures=spec.agreements.map(terms);
 
-const art=$('.scene'),toggle=$('#toggle'),scrub=$('#scrub');
+const art=$('.scene'),toggle=$('#toggle');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const len=spec.seconds; scrub.max=Math.round(len*10);
-const stage={reduced:reduced.matches,moment:0,cycle:0,playing:true,inView:false,frame:0,previous:0,tick:-1};
+const len=spec.seconds;
+const stage={reduced:reduced.matches,moment:0,cycle:0,playing:true,inView:false,frame:0,previous:0};
 const set=(el,k,v)=>{if(el.style[k]!==v)el.style[k]=v};
 const piecePose=(pieces,open,wink)=>{
  pieces[0].style.transform='translate('+(-28*open)+'%,'+(-23*open)+'%) rotate('+(-19*open)+'deg)';
@@ -489,11 +467,6 @@ const piecePose=(pieces,open,wink)=>{
 function paint(){
  const t=stage.reduced?len:stage.moment;
  render(t,stage.reduced||t===len);
- const tick=Math.round(t*10);
- if(tick!==stage.tick){
-   stage.tick=tick;scrub.value=tick;
-   scrub.setAttribute('aria-valuetext',(tick/10).toFixed(1)+' seconds')
- }
 }
 function animate(now){
  if(stage.previous){
@@ -512,10 +485,7 @@ function playback(){
  toggle.innerHTML=stage.playing?pauseIcon+'Pause':playIcon+'Play';
  paint()
 }
-function replay(){stage.moment=stage.cycle=0;stage.playing=true;playback()}
-toggle.onclick=()=>{if(stage.moment>=len&&!stage.playing)return replay();stage.playing=!stage.playing;playback()};
-$('#restart').onclick=replay;
-scrub.oninput=()=>{stage.playing=false;stage.moment=Number(scrub.value)/10;playback()};
+toggle.onclick=()=>{stage.playing=!stage.playing;playback()};
 function start(){
  measure();playback();
  new ResizeObserver(measure).observe(art);
