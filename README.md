@@ -1,47 +1,12 @@
-# Commishly Marketing Site
+# Commishly website
 
-Marketing and landing page for Commishly - Commission Management for Food & Beverage Brands.
+The homepage at getcommishly.com. It is a plain static site with no build step and no dependencies.
 
-## Tech Stack
+- `public/index.html`: the page
+- `public/motion.js`: the two homepage animations. Edit names, rows and speeds in `MOTION` at the top.
+- `public/sample.js`: the made-up sample month
+- `vercel.json`: serves `public/` as it is
 
-- **Framework:** Next.js 15 (App Router)
-- **Styling:** Tailwind CSS
-- **Deployment:** Vercel
-- **Domain:** getcommishly.com / www.getcommishly.com
+To view it locally, run `python3 -m http.server 3001 -d public` and open http://localhost:3001.
 
-## Local Development
-
-```bash
-# Install dependencies
-npm install
-
-# Run development server (port 3001)
-npm run dev
-
-# Build for production
-npm run build
-```
-
-Visit http://localhost:3001
-
-## Deployment
-
-This site is deployed to Vercel and configured for:
-- `getcommishly.com` (root domain)
-- `www.getcommishly.com` (www subdomain)
-
-The main application is hosted separately at `app.getcommishly.com`.
-
-## Key Links
-
-- **App Sign In:** https://app.getcommishly.com/sign-in
-- **App Sign Up:** https://app.getcommishly.com/sign-up
-- **App Repo:** https://github.com/njsdca/commishly-app
-
-## Features
-
-- Clean, modern landing page
-- Responsive design
-- Fast performance (static generation)
-- SEO optimized
-- Brand-consistent design (teal, yellow, charcoal colors)
+Vercel publishes every change to `main`. Other branches get a preview.

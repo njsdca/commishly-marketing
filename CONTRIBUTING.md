@@ -24,7 +24,7 @@ This repository contains the public marketing site for Commishly. We welcome imp
 1. Fork the repository
 2. Create a feature branch: `git checkout -b fix/your-fix`
 3. Make your changes with clear commit messages
-4. Ensure the build passes: `npm run build`
+4. Open the page locally and check it on desktop and phone widths
 5. Submit a pull request with a description of your changes
 
 ### Code Standards
