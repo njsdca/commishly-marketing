@@ -68,9 +68,17 @@ const F=[
  {t:'A new item had no price',d:'Tidewell Foods reports cases, not dollars. The new Pickle bags needed a case price of $39.36 before they could count as sales.',f:l=>l.s==='tide'&&l.p===7,v:'g',u:'in sales that would have been zero'}];
 F.forEach(f=>{f.n=L.filter(f.f).length;f.e??=sum(L.filter(f.f),l=>l[f.v||'c'])});
 
+// ---- Translation tables: what the calculation looks things up in. Used by the same rows above.
+const START={'Big Dipper Club':'Mar 1, 2026','Tall Pine Markets':'Feb 1, 2026','Mesa Market Downtown':'Oct 1, 2025','Fastlane':'Sep 1, 2025','Basketful':'Jul 1, 2025'},JAN='Jan 1, 2026';
+const NAMES=[...by(L,l=>l.s+'|'+l.raw).values()].map(x=>({s:x[0].s,raw:x[0].raw,r:x[0].r,b:x[0].b,n:x.length,isNew:x[0].raw==='TALLPINE BY COVE'}));
+const PRICES=P.flatMap((p,i)=>i===5?[{p:5,c:4080,a:'Jan 1, 2025',z:'Dec 31, 2025'},{p:5,c:p[2],a:JAN}]:[{p:i,c:p[2],a:i===7?'May 1, 2026':JAN,isNew:i===7}]);
+const TERMS=[...by(C.filter(c=>c.b!=='No broker'),c=>c.b+c.tr+c.cr).values()].flatMap(x=>{const c=x[0],o=O.find(o=>o.b===c.b&&o.n.includes('minimum')),t={b:c.b,rs:x.map(y=>y.r),tr:c.tr,cr:c.cr,a:START[c.r]||JAN,extra:c.cr===null?'$4,200 retainer':o?'$2,500 minimum':''};return c.r==='Goldfinch Foods'?[{...t,cr:.0425,z:'Apr 30, 2026'},{...t,a:'May 1, 2026',isNew:true}]:[t]}).sort((a,b)=>a.b.localeCompare(b.b));
+// Rows a visitor can follow through the tables
+const FOLLOW=[['tide',r=>r[0].startsWith('TALLPINE')&&r[2]===P[7][5]&&r[3]>2],['anchor',r=>r[0].startsWith('MESA MKT DT')],['anchor',r=>r[0].startsWith('GOLDFNCH')&&r[3]>9000],['ridge',r=>r[0].startsWith('PITSTOP')&&r[3]>5000],['erp',r=>r[1].startsWith('Lantern')]].map(([k,f])=>{const R=rep.find(r=>r.k===k),i=R.rows.findIndex(f);return{raw:R.rows[i],l:L[R.first+i]}});
+
 // ---- Screens
 const levels={Broker:'b',Retailer:'r','Direct customer':'t',Product:'p'};
-let tab=0,src='tide',level='Broker',who='Harbor Sales',all=false,q={b:'',s:'',x:'',f:-1},page=0,amount={};
+let tbl=0,fol=0,allNames=false,tab=0,src='tide',level='Broker',who='Harbor Sales',all=false,q={b:'',s:'',x:'',f:-1},page=0,amount={};
 const small=matchMedia('(max-width:720px)'),opts=(list,cur,first)=>(first?`<option value="">${first}</option>`:'')+list.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
 const brokerSelect=()=>`<label class="pick">Broker<select data-set="who">${opts(B,who)}</select></label>`;
 const cellText=(v,c,s)=>typeof v==='number'?(c===s.total&&s.money||c==='Amount'?usd(v,1):num(v)):esc(v);
@@ -83,6 +91,17 @@ const V=[
  if(small.matches)pick.length=2;return`<div class="top"><h3>Six reports, ${num(L.length)} rows</h3></div><table class="stack"><thead><tr><th>Report</th><th class="wide">What it sends</th><th class="r">Rows</th><th class="r wide">Report total</th><th class="r wide">After cleaning</th><th class="r">Difference</th></tr></thead><tbody>${rep.map(r=>{const m=S[r.k].money,f=n=>m?usd(n):num(n)+' cases';return`<tr${r.k===src?' class="on"':''}><td><button type="button" class="link" data-src="${r.k}" aria-pressed="${r.k===src}">${S[r.k].name}</button></td><td class="wide">${S[r.k].kind}</td><td class="r">${num(r.rows.length)}</td><td class="r wide">${f(r.before)}</td><td class="r wide">${f(r.after)}</td><td class="r">${m?usd(r.after-r.before):num(r.after-r.before)}</td></tr>`}).join('')}</tbody></table>
  <h4>${s.name}, as it arrives</h4><div class="wrap raw"><table><thead><tr>${s.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${pick.map(i=>`<tr>${R.rows[i].map((v,j)=>`<td>${cellText(v,s.cols[j],s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <h4>The same rows, cleaned</h4>${lineTable(pick.map(i=>L[R.first+i]))}`},
+()=>{const{raw,l}=FOLLOW[fol],s=S[l.s],p=P[l.p],code=s.read(raw)[2],cases=l.s==='tide',flag=x=>x?'<span class="new">New</span>':'',on=x=>x?' class="on"':'',cut=(x,few,many)=>allNames?x:x.slice(0,small.matches?few:many),more=(x,few,many,w)=>x.length>(small.matches?few:many)?`<button type="button" class="link more" data-names="1">${allNames?'Show fewer':`Show all ${x.length} ${w}`}</button>`:'';
+ const steps=[['Names',l.raw,l.r],['Products',code,p[0]],['Prices',cases?`${raw[3]} cases`:'Sent in dollars',cases?`${usd(l.g,1)} at ${usd(p[2],1)}`:usd(l.g,1)],['Broker terms',l.b,`${pct(l.tr)} trade, ${pct(l.cr)} rate`]];
+ const names=[...NAMES].sort((a,b)=>(b.raw===l.raw&&b.s===l.s)-(a.raw===l.raw&&a.s===l.s)),rank=x=>x.rs.includes(l.r)?x.z?1:0:x.z||x.isNew?2:x.extra?3:4,terms=[...TERMS].sort((a,b)=>rank(a)-rank(b)),used=PRICES.filter(x=>cases&&x.p===l.p&&!x.z),prices=[...PRICES].sort((a,b)=>used.includes(b)-used.includes(a));
+ const T=[()=>`<p>Every spelling points to one retailer. A name nobody has seen waits for me to match it.</p><table class="stack"><thead><tr><th>Report</th><th>Name in the report</th><th>Becomes</th><th>Broker</th><th class="r">May sales</th></tr></thead><tbody>${cut(names,4,8).map((x,i)=>`<tr${on(!i)}><td>${S[x.s].name}</td><td><span class="code">${esc(x.raw)}</span></td><td><span>${esc(x.r)}${flag(x.isNew)}</span></td><td>${esc(x.b)}</td><td class="r">${num(x.n)}</td></tr>`).join('')}</tbody></table>${more(names,4,8,'names')}`,
+ ()=>`<p>Each system has its own code for the same bag. They all lead to one product.</p><table class="stack codes"><thead><tr><th>Product</th><th>Your ERP</th><th>Blue Anchor</th><th>Tidewell Foods</th><th>Ridgeline Wholesale</th><th>Commons Supply</th></tr></thead><tbody>${cut(P.map((x,i)=>[x,i]).sort((a,b)=>(b[1]===l.p)-(a[1]===l.p)),3,8).map(([x,i])=>`<tr${on(i===l.p)}><td><b>${x[0]}</b></td>${x.slice(3).map(c=>`<td><span class="code${c===code?' hit':''}">${esc(c)}</span></td>`).join('')}</tr>`).join('')}</tbody></table>${more(P,3,8,'products')}`,
+ ()=>`<p>${cases?'Tidewell Foods sends cases, so the price list turns them into dollars.':`${s.name} already sends dollars, so this row skips the price list. It’s here for reports that only send cases.`} Old prices stay on file.</p><table class="stack"><thead><tr><th>Product</th><th class="r">Units per case</th><th class="r">Case price</th><th>Starts</th><th>Ends</th></tr></thead><tbody>${cut(prices,4,9).map(x=>`<tr${on(used.includes(x))}><td><span>${P[x.p][0].replace(' (new)','')}${flag(x.isNew)}</span></td><td class="r">${P[x.p][1]}</td><td class="r">${usd(x.c,1)}</td><td class="date">${x.a}</td><td class="date">${x.z||''}</td></tr>`).join('')}</tbody></table>${more(prices,4,9,'prices')}`,
+ ()=>`<p>Every agreement has a start date. When a rate changes, I add a new line, so past months keep the old one.</p><table class="stack"><thead><tr><th>Broker</th><th>Covers</th><th class="r">Trade rate</th><th class="r">Commission rate</th><th>Also</th><th>Starts</th><th>Ends</th></tr></thead><tbody>${cut(terms,4,8).map(x=>`<tr${on(x.rs.includes(l.r)&&!x.z)}><td>${esc(x.b)}</td><td><span>${esc(x.rs.join(', '))}${flag(x.isNew)}</span></td><td class="r">${x.cr===null?'':pct(x.tr)}</td><td class="r">${x.cr===null?'None':pct(x.cr)}</td><td>${x.extra}</td><td class="date">${x.a}</td><td class="date">${x.z||''}</td></tr>`).join('')}</tbody></table>${more(terms,4,8,'agreement lines')}`];
+ return`<div class="top"><h3>Follow one row through the tables</h3><div class="seg"><button type="button" data-follow="1">Try another row</button></div></div>
+ <div class="wrap raw"><p class="rawrow"><b>${s.name}</b>${raw.map((v,j)=>`<span>${cellText(v,s.cols[j],s)}</span>`).join('')}</p></div>
+ <div class="steps4" role="group" aria-label="Translation tables">${steps.map((x,i)=>`<button type="button" data-tbl="${i}" aria-pressed="${i===tbl}"><b>${i+1}. ${x[0]}</b><span class="code">${esc(x[1])}</span><strong>${esc(x[2])}</strong></button>`).join('')}</div>
+ <p class="owed">${esc(l.b)} is owed <b class="num">${usd(l.c,1)}</b> on this sale: ${usd(l.net,1)} net × ${pct(l.cr)}.</p><div class="tblv">${T[tbl]()}</div>`},
 ()=>`<div class="top"><h3>What changed in May</h3></div><ul class="chg">${F.map((f,i)=>`<li><div><b>${f.t}</b><p>${f.d}</p><button type="button" class="link" data-flag="${i}">See the ${num(f.n)} sales</button></div><div><span class="num">${usd(f.e)}</span>${f.u}</div></li>`).join('')}</ul>`,
 ()=>`<div class="top"><h3>Sales lines</h3></div><div class="filt"><label class="pick">Broker<select data-q="b">${opts([...B,'No broker'],q.b,'All brokers')}</select></label><label class="pick">Report<select data-q="s"><option value="">All reports</option>${Object.keys(S).map(k=>`<option value="${k}"${k===q.s?' selected':''}>${S[k].name}</option>`).join('')}</select></label><label class="pick">Search<input id="find" value="${esc(q.x)}" placeholder="Retailer, store or product" autocomplete="off"></label></div><div id="lines" aria-live="polite"></div>`,
 ()=>{const r=levelRows(),show=all||r.length<13?r:r.slice(0,10),T=i=>sum(r,x=>x[i]);return`<div class="top"><h3>Accrual by ${level.toLowerCase()}</h3><div class="seg" role="group" aria-label="Book it by">${Object.keys(levels).map(x=>`<button type="button" data-level="${x}" aria-pressed="${x===level}">${x}</button>`).join('')}</div></div><table><thead><tr><th>${level}</th><th class="r wide">Gross sales</th><th class="r wide">April</th><th class="r">May accrual</th><th class="r wide">Change</th></tr></thead><tbody>${show.map(x=>`<tr><td>${level==='Broker'&&x[0]!=='No broker'?`<button type="button" class="link" data-open="${esc(x[0])}">${esc(x[0])}</button>`:esc(x[0])}</td><td class="r wide">${x[1]?usd(x[1]):''}</td><td class="r wide">${usd(x[2],1)}</td><td class="r">${usd(x[3],1)}</td><td class="r wide">${usd(x[3]-x[2],1)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="r wide">${usd(T(1))}</td><td class="r wide">${usd(T(2),1)}</td><td class="r">${usd(T(3),1)}</td><td class="r wide">${usd(T(3)-T(2),1)}</td></tr></tfoot></table>${r.length>12?`<button type="button" class="link more" data-all="1">${all?'Show the top 10':`Show all ${r.length}`}</button>`:''}`},
@@ -99,23 +118,26 @@ function check(){const raw=$('#amount').value.replace(/[$,\s]/g,''),n=Number(raw
  o.innerHTML=`<img src="img/${icon}.svg" alt=""><span><b>${a}</b>${b}</span>`}
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function draw(){tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i===tab);t.tabIndex=i===tab?0:-1});const t=tabs[tab],p=t.parentNode;p.scrollLeft=t.offsetLeft-p.offsetLeft-20;$('#view').setAttribute('aria-labelledby',t.id);$('#view').innerHTML=V[tab]();label();
- if(tab===2)drawLines();
- if(tab===5){const f=$('#amount'),g=C.find(c=>c.b===who&&c.cr&&c.tr);f.value=amount[who]??((owed(who)+(O.some(o=>o.b===who&&o.n.includes('minimum'))?earned(who):Math.round(g.g*g.cr)-g.c))/100).toFixed(2);f.oninput=()=>{amount[who]=f.value;$('#out').textContent=''};$('#check').onsubmit=e=>{e.preventDefault();check()};check()}}
+ if(tab===3)drawLines();
+ if(tab===6){const f=$('#amount'),g=C.find(c=>c.b===who&&c.cr&&c.tr);f.value=amount[who]??((owed(who)+(O.some(o=>o.b===who&&o.n.includes('minimum'))?earned(who):Math.round(g.g*g.cr)-g.c))/100).toFixed(2);f.oninput=()=>{amount[who]=f.value;$('#out').textContent=''};$('#check').onsubmit=e=>{e.preventDefault();check()};check()}}
 const go=i=>{tab=i;draw();tabs[i].focus({preventScroll:true});$('.demo').scrollIntoView({block:'start'})};
 tabs.forEach((t,i)=>{t.onclick=()=>{tab=i;draw()};t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();tab=(tab+d+tabs.length)%tabs.length;draw();tabs[tab].focus()}}});
 $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.src){src=d.src;draw();$(`[data-src="${src}"]`).focus({preventScroll:true})}
+ if(d.tbl){tbl=+d.tbl;allNames=false;draw();$(`[data-tbl="${tbl}"]`).focus({preventScroll:true})}
+ else if(d.follow){fol=(fol+1)%FOLLOW.length;draw();$('[data-follow]').focus({preventScroll:true})}
+ else if(d.names){allNames=!allNames;draw();$('[data-names]').focus({preventScroll:true})}
+ else if(d.src){src=d.src;draw();$(`[data-src="${src}"]`).focus({preventScroll:true})}
  else if(d.level){level=d.level;all=false;draw();$(`[data-level="${level}"]`).focus({preventScroll:true})}
  else if(d.all){all=!all;draw();$('[data-all]').focus({preventScroll:true})}
- else if(d.open){who=d.open;go(4)}
- else if(d.behind){q={b:who,s:'',x:'',f:-1};page=0;go(2)}
- else if(d.flag){q={b:'',s:'',x:'',f:+d.flag};page=0;go(2)}
+ else if(d.open){who=d.open;go(5)}
+ else if(d.behind){q={b:who,s:'',x:'',f:-1};page=0;go(3)}
+ else if(d.flag){q={b:'',s:'',x:'',f:+d.flag};page=0;go(3)}
  else if(d.clear){q.f=-1;page=0;drawLines();$('#find').focus({preventScroll:true})}
  else if(d.page){page+=+d.page;drawLines();($(`[data-page="${d.page}"]:not(:disabled)`)||$('[data-page]:not(:disabled)')).focus({preventScroll:true})}});
 $('#view').addEventListener('change',e=>{const d=e.target.dataset;if(d.set){who=e.target.value;draw();$('[data-set]').focus({preventScroll:true})}else if(d.q){q[d.q]=e.target.value;page=0;drawLines()}});
 $('#view').addEventListener('input',e=>{if(e.target.id==='find'){q.x=e.target.value;page=0;drawLines()}});
-small.addEventListener('change',()=>{if(tab===0)draw();if(tab===2)drawLines()});
+small.addEventListener('change',()=>{if(tab<2)draw();if(tab===3)drawLines()});
 document.querySelectorAll('[data-count]').forEach(x=>x.textContent=num(L.length));
-window.sample={L,C,O,B,P,rep,F,owed,total,levelRows:l=>{const k=level;level=l;const r=levelRows();level=k;return r}};
+window.sample={FOLLOW,TERMS,NAMES,PRICES,L,C,O,B,P,rep,F,owed,total,levelRows:l=>{const k=level;level=l;const r=levelRows();level=k;return r}};
 draw();
 }
